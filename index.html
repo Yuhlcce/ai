@@ -2,118 +2,262 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#F9F9F8">
+<meta name="robots" content="noindex, nofollow">
+<title>LunChat</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600&display=swap" rel="stylesheet">
+
 <style>
-  /* 整体白底，完美居中 */
-  body { 
-    background: #ffffff; 
-    display: flex; 
-    justify-content: center; 
-    align-items: center; 
-    height: 100vh; 
-    margin: 0; 
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; 
+  :root {
+    --bg-main:      #F9F9F8;
+    --bg-surface:   #FFFFFF;
+    --text-main:    #1D1D1B;
+    --text-muted:   #737373;
+    --border-color: #E5E5E0;
+    --accent:       #D97757;
+    --danger:       #D9534F;
+    --spring:       cubic-bezier(0.25, 1, 0.5, 1);
   }
-  
-  /* 输入框样式：圆角、蓝边、居中文字 */
-  input { 
-    padding: 15px; 
-    border-radius: 12px; /* 圆角 */
-    border: 2px solid #2563eb; /* 蓝色外边框 */
-    background: #ffffff; 
-    color: #333; 
-    width: 220px; 
-    outline: none; 
-    text-align: center; /* 文字居中 */
-    font-size: 24px; /* 数字大一点 */
-    letter-spacing: 8px; /* 字间距，看起来更像密码框 */
-    transition: all 0.3s ease;
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+    background: var(--bg-main); color: var(--text-main); overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    transition: opacity 0.32s var(--spring), transform 0.32s var(--spring);
   }
-
-  /* 聚焦时加一点阴影，增加质感 */
-  input:focus {
-    box-shadow: 0 0 8px rgba(37, 99, 235, 0.4);
+  body.leaving { opacity: 0; transform: scale(0.985); pointer-events: none; }
+  .lunchat-art { font-family: 'Playfair Display', 'Georgia', 'Times New Roman', serif; font-style: italic; font-weight: 600; letter-spacing: -1px; }
+  .gate { width: 100%; max-width: 300px; display: flex; flex-direction: column; align-items: center; }
+  .gate-logo {
+    font-size: 44px; line-height: 1; color: var(--text-main); margin-bottom: 26px;
+    opacity: 0; transform: translateY(12px);
+    animation: rise 0.7s var(--spring) 0.06s forwards;
   }
-
-  /* 验证中的提示文字 */
-  #status {
-    color: #2563eb;
-    font-size: 14px;
-    margin-top: 15px;
-    height: 20px;
-    opacity: 0;
-    transition: opacity 0.2s;
-    text-align: center;
+  @keyframes rise { to { opacity: 1; transform: translateY(0); } }
+  .sweep {
+    width: 120px; height: 2px; border-radius: 2px; margin: 26px 0;
+    background: rgba(0, 0, 0, 0.055); overflow: hidden;
+    opacity: 0; transition: opacity 0.35s var(--spring);
+  }
+  .sweep span { display: block; width: 38%; height: 100%; border-radius: 2px; background: var(--accent); transform: translateX(-120%); }
+  body[data-state="checking"] .sweep { opacity: 1; }
+  body[data-state="checking"] .sweep span { animation: sweep 1.5s var(--spring) infinite; }
+  @keyframes sweep { 0% { transform: translateX(-120%); } 100% { transform: translateX(360%); } }
+  .field {
+    width: 100%; opacity: 0; transform: translateY(10px); pointer-events: none;
+    transition: opacity 0.45s var(--spring), transform 0.45s var(--spring);
+  }
+  body[data-state="gate"] .field { opacity: 1; transform: translateY(0); pointer-events: auto; }
+  .code {
+    width: 100%; -webkit-appearance: none; appearance: none;
+    padding: 21px 18px; border-radius: 16px; border: 1px solid var(--border-color);
+    background: var(--bg-surface); color: var(--text-main);
+    font-family: inherit; font-size: 22px; font-weight: 500;
+    text-align: center; letter-spacing: 12px; text-indent: 12px; outline: none;
+    transition: border-color 0.3s var(--spring), box-shadow 0.3s var(--spring), transform 0.18s var(--spring);
+  }
+  .code::placeholder { color: #B7B7B1; font-size: 15px; font-weight: 400; letter-spacing: 6px; text-indent: 6px; }
+  .code:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(217, 119, 87, 0.10); }
+  .code:-webkit-autofill, .code:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px var(--bg-surface) inset;
+    -webkit-text-fill-color: var(--text-main);
+  }
+  .field.busy .code { border-color: var(--accent); animation: breathe 1.5s var(--spring) infinite; }
+  @keyframes breathe {
+    0%, 100% { box-shadow: 0 0 0 4px rgba(217, 119, 87, 0.10); }
+    50%      { box-shadow: 0 0 0 9px rgba(217, 119, 87, 0.035); }
+  }
+  .field.error .code {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 4px rgba(217, 83, 79, 0.10);
+    animation: shake 0.5s var(--spring);
+  }
+  @keyframes shake {
+    10%, 90% { transform: translateX(-2px); }
+    20%, 80% { transform: translateX(3px); }
+    30%, 50%, 70% { transform: translateX(-5px); }
+    40%, 60% { transform: translateX(5px); }
   }
 </style>
 </head>
-<body>
+<body data-state="checking">
 
-  <div style="display: flex; flex-direction: column; align-items: center;">
-    <input 
-      type="password" 
-      id="pwd" 
-      placeholder="• • • • • •" 
-      maxlength="6" 
-      autocomplete="off" 
-      inputmode="numeric" 
-      oninput="handleInput()"
-    >
-    <div id="status">验证中...</div>
+  <div class="gate">
+    <div class="gate-logo lunchat-art">LunChat</div>
+    <div class="sweep" aria-hidden="true"><span></span></div>
+    <div class="field" id="field">
+      <input
+        id="code"
+        class="code"
+        type="password"
+        inputmode="numeric"
+        pattern="[0-9]*"
+        maxlength="6"
+        placeholder="邀请码"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        aria-label="邀请码">
+    </div>
   </div>
 
-  <script>
-    let isVerifying = false;
+<script>
+(function () {
+  'use strict';
 
-    function handleInput() {
-      const pwdInput = document.getElementById('pwd');
-      const pwd = pwdInput.value;
-      
-      // 如果正在验证中，或者输入长度不够 6 位，直接返回
-      if (isVerifying || pwd.length !== 6) return;
+  var ENDPOINT = 'https://cztxlqewptdeajtpnpba.supabase.co/functions/v1/aichat';
+  var CODE_LEN = 6;
+  var TIMEOUT  = 8000;
+  var STORE    = 'lc_dev';
 
-      // 长度达到 6 位，自动触发验证
-      verify(pwd);
-    }
+  var body  = document.body;
+  var field = document.getElementById('field');
+  var input = document.getElementById('code');
 
-    async function verify(pwd) {
-      isVerifying = true;
-      const pwdInput = document.getElementById('pwd');
-      const statusDiv = document.getElementById('status');
-      
-      pwdInput.disabled = true; // 锁定输入框
-      statusDiv.style.opacity = '1'; // 显示“验证中”
+  var busy       = false;
+  var errorTimer = null;
+  var isDesktop  = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-      try {
-        // 替换为你 Supabase 的 API 地址
-        const response = await fetch('https://cztxlqewptdeajtpnpba.supabase.co/functions/v1/aichat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password: pwd })
-        });
+  function readToken() { try { return localStorage.getItem(STORE) || ''; } catch (e) { return ''; } }
+  function saveToken(t) { try { if (t) localStorage.setItem(STORE, t); } catch (e) {} }
+  function dropToken() { try { localStorage.removeItem(STORE); } catch (e) {} }
 
-        if (response.ok) {
-          // 密码正确，获取完整 HTML 并渲染
-          const htmlText = await response.text();
-          document.open();
-          document.write(htmlText);
-          document.close();
-        } else {
-          // 密码错误
-          statusDiv.style.opacity = '0';
-          alert('密码错误');
-          pwdInput.value = '';
-          pwdInput.disabled = false;
-          isVerifying = false;
-        }
-      } catch (error) {
-        statusDiv.style.opacity = '0';
-        alert('网络异常，请稍后再试');
-        pwdInput.value = '';
-        pwdInput.disabled = false;
-        isVerifying = false;
+  function enterGate() {
+    body.setAttribute('data-state', 'gate');
+    if (isDesktop) setTimeout(function () { input.focus(); }, 340);
+  }
+
+  function unlock(html) {
+    body.classList.add('leaving');
+    setTimeout(function () {
+      document.open();
+      document.write(html);
+      document.close();
+    }, 330);
+  }
+
+  function flashError() {
+    if (errorTimer) clearTimeout(errorTimer);
+    field.classList.remove('error');
+    void field.offsetWidth;
+    field.classList.add('error');
+    errorTimer = setTimeout(function () { field.classList.remove('error'); }, 780);
+  }
+
+  function silent(token) {
+    var settled = false;
+    var timer = setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      enterGate();
+    }, TIMEOUT);
+
+    fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: token })
+    })
+    .then(function (res) {
+      if (!res.ok) {
+        var err = new Error('denied');
+        err.status = res.status;
+        throw err;
       }
+      var fresh = res.headers.get('X-Device-Token');
+      return res.text().then(function (html) { return { html: html, token: fresh }; });
+    })
+    .then(function (out) {
+      if (settled) return;
+      if (!out.html || out.html.replace(/\s/g, '').length < 64) throw new Error('empty');
+      settled = true;
+      clearTimeout(timer);
+      if (out.token) saveToken(out.token);
+      unlock(out.html);
+    })
+    .catch(function (err) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (err && err.status === 401) dropToken();
+      enterGate();
+    });
+  }
+
+  function verify(code) {
+    if (busy || code.length !== CODE_LEN) return;
+
+    busy = true;
+    field.classList.add('busy');
+    input.readOnly = true;
+
+    var settled = false;
+    var timer = setTimeout(function () { fail(); }, TIMEOUT);
+
+    function fail() {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      busy = false;
+      input.readOnly = false;
+      input.value = '';
+      field.classList.remove('busy');
+      flashError();
+      if (isDesktop) input.focus();
     }
-  </script>
+
+    function pass(html, token) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (token) saveToken(token);
+      unlock(html);
+    }
+
+    fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: code })
+    })
+    .then(function (res) {
+      if (!res.ok) throw new Error('denied');
+      var fresh = res.headers.get('X-Device-Token');
+      return res.text().then(function (html) { return { html: html, token: fresh }; });
+    })
+    .then(function (out) {
+      if (!out.html || out.html.replace(/\s/g, '').length < 64) throw new Error('empty');
+      pass(out.html, out.token);
+    })
+    .catch(fail);
+  }
+
+  input.addEventListener('input', function () {
+    var v = input.value.replace(/[^0-9]/g, '').slice(0, CODE_LEN);
+    if (v !== input.value) input.value = v;
+    if (!busy && v.length === CODE_LEN) verify(v);
+  });
+
+  input.addEventListener('keydown', function (e) {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Enter' || e.keyCode === 13) {
+      e.preventDefault();
+      if (!busy && input.value.length === CODE_LEN) verify(input.value);
+    }
+  });
+
+  var saved = readToken();
+  if (saved && saved.length >= 32) {
+    silent(saved);
+  } else {
+    enterGate();
+  }
+})();
+</script>
 </body>
 </html>
